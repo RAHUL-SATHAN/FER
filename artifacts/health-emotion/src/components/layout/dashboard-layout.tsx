@@ -27,23 +27,23 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const navItems = {
     patient: [
       { name: "Dashboard", href: "/patient/dashboard", icon: LayoutDashboard },
-      { name: "My Schedule", href: "/patient/schedule", icon: Calendar },
-      { name: "History", href: "/patient/history", icon: Activity },
+      { name: "Emotion Tracker", href: "/patient/dashboard", icon: Activity },
+      { name: "Medications", href: "/patient/dashboard", icon: PillBottle },
     ],
     doctor: [
       { name: "Dashboard", href: "/doctor/dashboard", icon: LayoutDashboard },
-      { name: "Patients", href: "/doctor/patients", icon: Users },
-      { name: "Prescriptions", href: "/doctor/prescriptions", icon: PillBottle },
+      { name: "My Patients", href: "/doctor/dashboard", icon: Users },
+      { name: "Prescriptions", href: "/doctor/dashboard", icon: PillBottle },
     ],
     counsellor: [
       { name: "Dashboard", href: "/counsellor/dashboard", icon: LayoutDashboard },
-      { name: "Appointments", href: "/counsellor/appointments", icon: Calendar },
-      { name: "Patients", href: "/counsellor/patients", icon: Users },
+      { name: "Appointments", href: "/counsellor/dashboard", icon: Calendar },
+      { name: "Patient Records", href: "/counsellor/dashboard", icon: Users },
     ],
     admin: [
       { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
-      { name: "User Management", href: "/admin/users", icon: Users },
-      { name: "System Settings", href: "/admin/settings", icon: Settings },
+      { name: "User Management", href: "/admin/dashboard", icon: Users },
+      { name: "System Overview", href: "/admin/dashboard", icon: Activity },
     ]
   };
 

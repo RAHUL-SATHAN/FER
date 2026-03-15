@@ -72,6 +72,20 @@ function Router() {
         <ProtectedRoute component={AdminDashboard} allowedRoles={['admin']} />
       </Route>
 
+      {/* Redirect sub-routes to their main dashboard (all features are on the dashboard) */}
+      <Route path="/patient/:rest*">
+        {user ? <Redirect to="/patient/dashboard" /> : <Redirect to="/login" />}
+      </Route>
+      <Route path="/doctor/:rest*">
+        {user ? <Redirect to="/doctor/dashboard" /> : <Redirect to="/login" />}
+      </Route>
+      <Route path="/counsellor/:rest*">
+        {user ? <Redirect to="/counsellor/dashboard" /> : <Redirect to="/login" />}
+      </Route>
+      <Route path="/admin/:rest*">
+        {user ? <Redirect to="/admin/dashboard" /> : <Redirect to="/login" />}
+      </Route>
+
       <Route path="/">
         {user ? <Redirect to={`/${user.role}/dashboard`} /> : <Redirect to="/login" />}
       </Route>
