@@ -15,6 +15,7 @@ import {
   HeartPulse
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MeetingAlarmSystem } from "@/components/MeetingAlarmSystem";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -138,6 +139,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </div>
         </div>
       </main>
+      <MeetingAlarmSystem />
     </div>
   );
 }

@@ -41,7 +41,7 @@ def format_appt(appt: Appointment, patient_name: Optional[str] = None):
         res["patientName"] = patient_name
     return res
 
-@router.get("/")
+@router.get("")
 def get_appointments(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if current_user.role == "admin":
         results = db.query(Appointment, User).outerjoin(User, Appointment.patient_id == User.id).all()
@@ -56,15 +56,17 @@ def get_appointments(current_user: User = Depends(get_current_user), db: Session
         appts = db.query(Appointment).all()
         return [format_appt(a) for a in appts]
 
-@router.post("/")
+@router.post("")
 def create_appointment(req: AppointmentCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    meeting_link = req.meetingLink or f"https://zoom.us/j/{abs(hash(req.scheduledAt + str(req.patientId)))}"
+    
     appt = Appointment(
         patient_id=req.patientId,
         counsellor_id=req.counsellorId,
         scheduled_at=datetime.fromisoformat(req.scheduledAt.replace('Z', '+00:00')),
         duration=req.duration or 30,
         notes=req.notes,
-        meeting_link=req.meetingLink,
+        meeting_link=meeting_link,
         status="scheduled"
     )
     
