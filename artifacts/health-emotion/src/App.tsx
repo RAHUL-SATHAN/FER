@@ -8,6 +8,10 @@ import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import NotFound from "@/pages/not-found";
 import Login from "@/pages/login";
 import PatientDashboard from "@/pages/patient/dashboard";
+import PatientEmotions from "@/pages/patient/emotions";
+import PatientMedications from "@/pages/patient/medications";
+import PatientAppointments from "@/pages/patient/appointments";
+import PatientHistory from "@/pages/patient/history";
 import DoctorDashboard from "@/pages/doctor/dashboard";
 import CounsellorDashboard from "@/pages/counsellor/dashboard";
 import AdminDashboard from "@/pages/admin/dashboard";
@@ -55,6 +59,18 @@ function Router() {
       {/* Patient Routes */}
       <Route path="/patient/dashboard">
         <ProtectedRoute component={PatientDashboard} allowedRoles={['patient']} />
+      </Route>
+      <Route path="/patient/emotions">
+        <ProtectedRoute component={PatientEmotions} allowedRoles={['patient']} />
+      </Route>
+      <Route path="/patient/medications">
+        <ProtectedRoute component={PatientMedications} allowedRoles={['patient']} />
+      </Route>
+      <Route path="/patient/appointments">
+        <ProtectedRoute component={PatientAppointments} allowedRoles={['patient']} />
+      </Route>
+      <Route path="/patient/history">
+        <ProtectedRoute component={PatientHistory} allowedRoles={['patient']} />
       </Route>
 
       {/* Doctor Routes */}

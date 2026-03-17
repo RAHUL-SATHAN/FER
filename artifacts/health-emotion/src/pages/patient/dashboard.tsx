@@ -1,33 +1,20 @@
 import { useState, useEffect, useCallback } from "react";
+import { Link } from "wouter";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
-import { WebcamTracker } from "@/components/emotion/webcam-tracker";
 import { useAuth } from "@/hooks/use-auth";
-import { useMedicationAlarm } from "@/hooks/use-medication-alarm";
 import { Button } from "@/components/ui/button";
-import { formatTime } from "@/lib/utils";
-import {
-  Play,
-  Pause,
-  BellRing,
-  CheckCircle2,
-  Clock,
-  Phone,
-  Mail,
-  UserRound,
-  Pill,
-  TrendingUp,
-  Loader2,
+import { 
+  Activity, 
+  Pill, 
+  Calendar, 
+  UserRound, 
+  ChevronRight, 
+  TrendingUp, 
+  Clock, 
+  AlertCircle,
+  Loader2
 } from "lucide-react";
 import { motion } from "framer-motion";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
 
 function getAuthHeaders() {
   const token = localStorage.getItem("health_emotion_token");
@@ -36,39 +23,29 @@ function getAuthHeaders() {
 
 export default function PatientDashboard() {
   const { user } = useAuth();
-  const [isTracking, setIsTracking] = useState(false);
   const [medications, setMedications] = useState<any[]>([]);
+  const [appointments, setAppointments] = useState<any[]>([]);
   const [emotionHistory, setEmotionHistory] = useState<any[]>([]);
-  const [doctor, setDoctor] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-
-  const { alarms, initAudio, clearAlarm } = useMedicationAlarm(medications);
 
   const fetchData = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     try {
-      const [medsRes, emotionsRes, doctorRes] = await Promise.allSettled([
+      const [medsRes, emotionsRes, appointmentsRes] = await Promise.allSettled([
         fetch("/api/medications", { headers: getAuthHeaders(), credentials: "include" }),
-        fetch("/api/emotions/my?limit=20", { headers: getAuthHeaders(), credentials: "include" }),
-        fetch(`/api/patients/${user.id}/doctor`, { headers: getAuthHeaders(), credentials: "include" }),
+        fetch("/api/emotions/my?limit=5", { headers: getAuthHeaders(), credentials: "include" }),
+        fetch("/api/appointments", { headers: getAuthHeaders(), credentials: "include" }),
       ]);
 
       if (medsRes.status === "fulfilled" && medsRes.value.ok) {
         setMedications(await medsRes.value.json());
       }
       if (emotionsRes.status === "fulfilled" && emotionsRes.value.ok) {
-        const data = await emotionsRes.value.json();
-        setEmotionHistory(
-          data.reverse().map((e: any) => ({
-            time: new Date(e.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-            eci: Math.round(e.eci * 100),
-            emotion: e.emotion,
-          }))
-        );
+        setEmotionHistory(await emotionsRes.value.json());
       }
-      if (doctorRes.status === "fulfilled" && doctorRes.value.ok) {
-        setDoctor(await doctorRes.value.json());
+      if (appointmentsRes.status === "fulfilled" && appointmentsRes.value.ok) {
+        setAppointments(await appointmentsRes.value.json());
       }
     } finally {
       setLoading(false);
@@ -79,233 +56,243 @@ export default function PatientDashboard() {
     fetchData();
   }, [fetchData]);
 
-  const handleMarkTaken = async (id: number) => {
-    await fetch(`/api/medications/${id}/taken`, {
-      method: "POST",
-      headers: getAuthHeaders(),
-      credentials: "include",
-    });
-    setMedications((prev) => prev.map((m) => (m.id === id ? { ...m, isTaken: true } : m)));
-    clearAlarm(id);
-  };
+  const nextAppt = appointments.find(a => a.status === "scheduled");
+  const pendingMeds = medications.filter(m => !m.isTaken);
 
-  const handleEmotionDetected = useCallback(
-    async (data: { emotion: string; confidence: number; eci: number }) => {
-      try {
-        const res = await fetch("/api/emotions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-          credentials: "include",
-          body: JSON.stringify(data),
-        });
-        if (res.ok) {
-          const record = await res.json();
-          setEmotionHistory((prev) => [
-            ...prev.slice(-19),
-            {
-              time: new Date(record.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-              eci: Math.round(record.eci * 100),
-              emotion: record.emotion,
-            },
-          ]);
-        }
-      } catch {}
-    },
-    []
-  );
-
-  const toggleTracking = () => {
-    initAudio();
-    setIsTracking(!isTracking);
-  };
-
-  const getEmotionBadge = (emotion: string) => {
-    const map: Record<string, string> = {
-      happy: "bg-green-100 text-green-700",
-      neutral: "bg-blue-100 text-blue-700",
-      stressed: "bg-orange-100 text-orange-700",
-      anxious: "bg-yellow-100 text-yellow-700",
-      sad: "bg-indigo-100 text-indigo-700",
-      angry: "bg-red-100 text-red-700",
-      fearful: "bg-purple-100 text-purple-700",
-      surprised: "bg-pink-100 text-pink-700",
-      disgusted: "bg-amber-100 text-amber-700",
-    };
-    return map[emotion] || "bg-gray-100 text-gray-700";
-  };
+  if (loading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <Loader2 className="w-10 h-10 text-primary animate-spin" />
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
       <div className="flex flex-col gap-8 pb-10">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">
-              Welcome, {user?.firstName}
+            <h1 className="text-4xl font-black tracking-tight text-foreground">
+              Hello, {user?.firstName}
             </h1>
-            <p className="text-muted-foreground mt-1">Your health & emotion dashboard.</p>
+            <p className="text-muted-foreground mt-1 text-lg">Here's a quick look at your health status today.</p>
           </div>
-          <Button
-            onClick={toggleTracking}
-            size="lg"
-            className={`rounded-xl font-semibold shadow-lg transition-all duration-300 ${
-              isTracking
-                ? "bg-destructive hover:bg-destructive/90 text-destructive-foreground"
-                : "bg-primary hover:bg-primary/90 text-primary-foreground"
-            }`}
-          >
-            {isTracking ? (
-              <><Pause className="w-5 h-5 mr-2" />Stop Tracking</>
-            ) : (
-              <><Play className="w-5 h-5 mr-2" />Start Tracking</>
-            )}
-          </Button>
+          <div className="flex gap-3">
+             <Link href="/patient/emotions">
+               <Button className="rounded-xl font-bold shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90">
+                 Start Tracking
+               </Button>
+             </Link>
+          </div>
+        </header>
+
+        {/* Quick Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+           <SummaryCard 
+             title="Emotions" 
+             value={emotionHistory[0]?.emotion || "N/A"} 
+             icon={Activity} 
+             color="text-blue-600" 
+             bg="bg-blue-50"
+             label="Current Status"
+           />
+           <SummaryCard 
+             title="Medications" 
+             value={`${pendingMeds.length} Left`} 
+             icon={Pill} 
+             color="text-amber-600" 
+             bg="bg-amber-50"
+             label="Remaining Today"
+           />
+           <SummaryCard 
+             title="Next Session" 
+             value={nextAppt ? new Date(nextAppt.scheduledAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : "None"} 
+             icon={Calendar} 
+             color="text-green-600" 
+             bg="bg-green-50"
+             label="Counselling"
+           />
+           <SummaryCard 
+             title="ECI Score" 
+             value={emotionHistory[0] ? `${Math.round(emotionHistory[0].eci * 100)}%` : "N/A"} 
+             icon={TrendingUp} 
+             color="text-purple-600" 
+             bg="bg-purple-50"
+             label="Emotional Index"
+           />
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          <div className="bg-card rounded-2xl border border-border p-5 shadow-sm">
-            <div className="flex items-center gap-2 mb-4">
-              <TrendingUp className="w-5 h-5 text-primary" />
-              <h2 className="font-semibold text-foreground">Live Emotion Tracker (CNN + RFC)</h2>
-            </div>
-            <WebcamTracker onEmotionDetected={handleEmotionDetected} isActive={isTracking} />
-          </div>
-
-          <div className="bg-card rounded-2xl border border-border p-5 shadow-sm">
-            <div className="flex items-center gap-2 mb-4">
-              <TrendingUp className="w-5 h-5 text-primary" />
-              <h2 className="font-semibold text-foreground">ECI Trend</h2>
-            </div>
-            {emotionHistory.length > 0 ? (
-              <ResponsiveContainer width="100%" height={220}>
-                <LineChart data={emotionHistory}>
-                  <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                  <XAxis dataKey="time" tick={{ fontSize: 10 }} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} unit="%" />
-                  <Tooltip
-                    formatter={(v: any, n: any, p: any) => [
-                      `${v}%`,
-                      "ECI",
-                    ]}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="eci"
-                    stroke="hsl(var(--primary))"
-                    strokeWidth={2}
-                    dot={false}
-                    activeDot={{ r: 4 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-[220px] flex items-center justify-center text-muted-foreground text-sm">
-                {isTracking ? "Collecting emotion data..." : "Start tracking to see your ECI trend"}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm">
-          <div className="flex items-center gap-2 mb-4">
-            <Pill className="w-5 h-5 text-primary" />
-            <h2 className="font-semibold text-foreground">Medication Schedule</h2>
-          </div>
-          {loading ? (
-            <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>
-          ) : medications.length === 0 ? (
-            <p className="text-muted-foreground text-center py-6">No medications prescribed.</p>
-          ) : (
-            <div className="space-y-3">
-              {medications.map((med, i) => {
-                const isAlarming = alarms.has(med.id);
-                return (
-                  <motion.div
-                    key={med.id}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.05 }}
-                    className={`flex items-center justify-between p-4 rounded-xl border transition-all ${
-                      isAlarming
-                        ? "bg-destructive/10 border-destructive/40 animate-pulse"
-                        : med.isTaken
-                        ? "bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800"
-                        : "bg-background border-border"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      {isAlarming ? (
-                        <BellRing className="w-5 h-5 text-destructive animate-bounce" />
-                      ) : med.isTaken ? (
-                        <CheckCircle2 className="w-5 h-5 text-green-600" />
-                      ) : (
-                        <Clock className="w-5 h-5 text-muted-foreground" />
-                      )}
-                      <div>
-                        <p className="font-semibold text-foreground">{med.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {med.dosage} · {med.frequency} · {formatTime(med.scheduledTime)}
-                        </p>
-                        {med.instructions && (
-                          <p className="text-xs text-muted-foreground italic mt-0.5">{med.instructions}</p>
-                        )}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+          <div className="xl:col-span-2 space-y-8">
+            {/* Emotions Section */}
+            <ModulePreview
+              title="Recent Emotion Activity"
+              icon={Activity}
+              href="/patient/emotions"
+            >
+              {emotionHistory.length > 0 ? (
+                <div className="space-y-3">
+                  {emotionHistory.map((rec, i) => (
+                    <div key={i} className="flex items-center justify-between p-3 bg-muted/30 rounded-xl border border-border/50">
+                      <div className="flex items-center gap-3">
+                         <div className="w-2 h-2 rounded-full bg-primary" />
+                         <span className="font-semibold capitalize">{rec.emotion}</span>
+                      </div>
+                      <div className="flex items-center gap-4 text-xs text-muted-foreground font-medium">
+                        <span>ECI: {Math.round(rec.eci * 100)}%</span>
+                        <span>{new Date(rec.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                       </div>
                     </div>
-                    {!med.isTaken && (
-                      <Button
-                        size="sm"
-                        variant={isAlarming ? "destructive" : "outline"}
-                        onClick={() => handleMarkTaken(med.id)}
-                        className="rounded-lg text-xs"
-                      >
-                        {isAlarming ? "Take Now!" : "Mark Taken"}
-                      </Button>
-                    )}
-                    {med.isTaken && (
-                      <span className="text-xs text-green-600 font-medium">Taken</span>
-                    )}
-                  </motion.div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {doctor && (
-          <div className="bg-card rounded-2xl border border-border p-5 shadow-sm">
-            <div className="flex items-center gap-2 mb-4">
-              <UserRound className="w-5 h-5 text-primary" />
-              <h2 className="font-semibold text-foreground">Your Doctor</h2>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-xl">
-                {doctor.firstName?.[0]}{doctor.lastName?.[0]}
-              </div>
-              <div className="flex-1">
-                <p className="font-bold text-foreground text-lg">
-                  Dr. {doctor.firstName} {doctor.lastName}
-                </p>
-                {doctor.specialization && (
-                  <p className="text-sm text-muted-foreground">{doctor.specialization}</p>
-                )}
-                <div className="flex gap-4 mt-2">
-                  {doctor.email && (
-                    <a href={`mailto:${doctor.email}`} className="flex items-center gap-1 text-sm text-primary hover:underline">
-                      <Mail className="w-3 h-3" />
-                      {doctor.email}
-                    </a>
-                  )}
-                  {doctor.phone && (
-                    <a href={`tel:${doctor.phone}`} className="flex items-center gap-1 text-sm text-primary hover:underline">
-                      <Phone className="w-3 h-3" />
-                      {doctor.phone}
-                    </a>
-                  )}
+                  ))}
                 </div>
-              </div>
-            </div>
+              ) : (
+                <div className="py-10 text-center border-2 border-dashed border-border rounded-xl">
+                  <p className="text-sm text-muted-foreground">No recent tracking data.</p>
+                </div>
+              )}
+            </ModulePreview>
+
+            {/* Medications Section */}
+            <ModulePreview
+              title="Medication Schedule"
+              icon={Pill}
+              href="/patient/medications"
+            >
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 {medications.length > 0 ? medications.slice(0, 4).map((med, i) => (
+                   <div key={i} className={cn("p-4 rounded-xl border flex items-center justify-between transition-all", med.isTaken ? "bg-green-50/50 border-green-100" : "bg-background border-border shadow-sm")}>
+                     <div className="flex items-center gap-3">
+                        <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center", med.isTaken ? "bg-green-500 text-white" : "bg-primary/10 text-primary")}>
+                           <Pill className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-sm leading-none mb-1">{med.name}</p>
+                          <p className="text-xs text-muted-foreground">{med.scheduledTime}</p>
+                        </div>
+                     </div>
+                     {med.isTaken && <span className="text-[10px] font-bold text-green-600 uppercase">Taken</span>}
+                   </div>
+                 )) : (
+                   <p className="col-span-2 text-center py-6 text-sm text-muted-foreground">No medications prescribed.</p>
+                 )}
+               </div>
+            </ModulePreview>
           </div>
-        )}
+
+          <div className="space-y-8">
+             {/* Appointments Section */}
+             <div className="bg-card rounded-3xl border border-border p-6 shadow-sm">
+                <div className="flex items-center justify-between mb-6">
+                   <h3 className="font-bold text-lg flex items-center gap-2">
+                     <Calendar className="w-5 h-5 text-primary" />
+                     Live Sessions
+                   </h3>
+                   <Link href="/patient/appointments" className="text-xs font-bold text-primary hover:underline">View All</Link>
+                </div>
+                {nextAppt ? (
+                  <div className="p-5 bg-primary/5 border border-primary/20 rounded-2xl">
+                    <div className="flex items-center gap-2 mb-3">
+                       <Clock className="w-4 h-4 text-primary" />
+                       <span className="text-xs font-bold text-primary tracking-wide">Next Session</span>
+                    </div>
+                    <p className="font-black text-2xl text-foreground mb-1">
+                      {new Date(nextAppt.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                    <p className="text-sm text-muted-foreground mb-6">
+                      {new Date(nextAppt.scheduledAt).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}
+                    </p>
+                    <Link href="/patient/appointments">
+                      <Button className="w-full rounded-xl font-bold bg-primary text-white py-6">
+                        Confirm Attendance
+                      </Button>
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="p-8 text-center bg-muted/30 border border-border/50 rounded-2xl">
+                    <p className="text-xs text-muted-foreground">No sessions scheduled.</p>
+                  </div>
+                )}
+             </div>
+
+             {/* Medical Profile Section */}
+             <div className="bg-card rounded-3xl border border-border p-6 shadow-sm overflow-hidden relative">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 blur-3xl pointer-events-none" />
+                <div className="flex items-center justify-between mb-6">
+                   <h3 className="font-bold text-lg flex items-center gap-2">
+                     <UserRound className="w-5 h-5 text-primary" />
+                     Your Profile
+                   </h3>
+                   <Link href="/patient/history" className="text-xs font-bold text-primary hover:underline flex items-center gap-0.5">
+                     Details <ChevronRight className="w-3 h-3" />
+                   </Link>
+                </div>
+                <div className="space-y-4">
+                   <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white font-black text-xl">
+                        {user?.firstName?.[0]}{user?.lastName?.[0]}
+                      </div>
+                      <div>
+                        <p className="font-bold text-foreground capitalize">{user?.firstName} {user?.lastName}</p>
+                        <p className="text-xs text-muted-foreground italic">Registered Patient</p>
+                      </div>
+                   </div>
+                   <div className="grid grid-cols-2 gap-3 mt-2">
+                      <div className="p-3 bg-muted/40 rounded-xl">
+                         <span className="text-[10px] text-muted-foreground font-bold uppercase block mb-0.5 tracking-tighter">Blood</span>
+                         <span className="text-sm font-black">B+ Positive</span>
+                      </div>
+                      <div className="p-3 bg-muted/40 rounded-xl">
+                         <span className="text-[10px] text-muted-foreground font-bold uppercase block mb-0.5 tracking-tighter">Emergency</span>
+                         <span className="text-xs font-black truncate">Dr. Shah</span>
+                      </div>
+                   </div>
+                </div>
+             </div>
+          </div>
+        </div>
       </div>
     </DashboardLayout>
   );
 }
+
+function SummaryCard({ title, value, icon: Icon, color, bg, label }: any) {
+  return (
+    <motion.div 
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      className="bg-card rounded-3xl border border-border p-6 shadow-sm hover:shadow-md transition-all group"
+    >
+      <div className="flex items-center justify-between mb-4">
+         <div className={cn("p-2.5 rounded-2xl transition-transform group-hover:scale-110", bg)}>
+            <Icon className={cn("w-5 h-5", color)} />
+         </div>
+         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{title}</span>
+      </div>
+      <p className="text-2xl font-black text-foreground mb-0.5">{value}</p>
+      <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-tighter">{label}</p>
+    </motion.div>
+  );
+}
+
+function ModulePreview({ title, icon: Icon, children, href }: any) {
+  return (
+     <div className="bg-card rounded-3xl border border-border p-8 shadow-sm">
+        <div className="flex items-center justify-between mb-8">
+           <h3 className="text-2xl font-black text-foreground flex items-center gap-3">
+             <div className="w-1.5 h-8 bg-primary rounded-full mr-1" />
+             {title}
+           </h3>
+           <Link href={href}>
+             <Button variant="ghost" className="text-sm font-bold text-primary gap-1 group">
+               Full Module <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+             </Button>
+           </Link>
+        </div>
+        {children}
+     </div>
+  );
+}
+
+import { cn } from "@/lib/utils";

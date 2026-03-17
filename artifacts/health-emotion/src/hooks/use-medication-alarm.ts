@@ -15,27 +15,38 @@ export function useMedicationAlarm(medications: Medication[] | undefined) {
 
   const playBeepSequence = useCallback(() => {
     if (!audioCtxRef.current) return;
+    if (audioCtxRef.current.state === 'suspended') {
+      audioCtxRef.current.resume();
+    }
     const ctx = audioCtxRef.current;
     
-    // Play 3 short beeps
-    for (let i = 0; i < 3; i++) {
+    // Play a sequence of 2 high-pitched "alert" tones
+    const playTone = (time: number, freq: number) => {
       const oscillator = ctx.createOscillator();
       const gainNode = ctx.createGain();
       
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(880, ctx.currentTime + (i * 0.4)); // 880Hz (A5)
+      oscillator.type = 'triangle'; // Slightly richer than sine
+      oscillator.frequency.setValueAtTime(freq, time);
       
-      gainNode.gain.setValueAtTime(0, ctx.currentTime + (i * 0.4));
-      gainNode.gain.linearRampToValueAtTime(0.5, ctx.currentTime + (i * 0.4) + 0.05);
-      gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (i * 0.4) + 0.2);
+      gainNode.gain.setValueAtTime(0, time);
+      gainNode.gain.linearRampToValueAtTime(0.3, time + 0.02);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
       
       oscillator.connect(gainNode);
       gainNode.connect(ctx.destination);
       
-      oscillator.start(ctx.currentTime + (i * 0.4));
-      oscillator.stop(ctx.currentTime + (i * 0.4) + 0.25);
-    }
+      oscillator.start(time);
+      oscillator.stop(time + 0.35);
+    };
+
+    playTone(ctx.currentTime, 987.77); // B5
+    playTone(ctx.currentTime + 0.4, 1318.51); // E6
   }, []);
+
+  const playTestBeep = useCallback(() => {
+    initAudio();
+    setTimeout(playBeepSequence, 100);
+  }, [initAudio, playBeepSequence]);
 
   useEffect(() => {
     if (!medications) return;
@@ -53,29 +64,31 @@ export function useMedicationAlarm(medications: Medication[] | undefined) {
           return;
         }
 
-        // Compare HH:mm formats safely
         const scheduledParts = med.scheduledTime.split(':');
         const currentParts = currentTimeStr.split(':');
         
         const scheduledMinutes = parseInt(scheduledParts[0]) * 60 + parseInt(scheduledParts[1]);
         const currentMinutes = parseInt(currentParts[0]) * 60 + parseInt(currentParts[1]);
 
-        // If it's past the scheduled time and we haven't alarmed yet
+        // If it's the exact time or past it
         if (currentMinutes >= scheduledMinutes && !updatedAlarms.has(med.id)) {
           updatedAlarms.add(med.id);
           newAlarmsTriggered = true;
         }
       });
 
-      if (newAlarmsTriggered) {
+      if (updatedAlarms.size > 0) {
         setAlarms(updatedAlarms);
+        // Play sound if any alarm is active (will repeat every interval)
         playBeepSequence();
+      } else if (alarms.size > 0) {
+        setAlarms(new Set());
       }
     };
 
-    // Check every 30 seconds
+    // Check every 10 seconds for more responsiveness
     checkAlarms();
-    const interval = setInterval(checkAlarms, 30000);
+    const interval = setInterval(checkAlarms, 10000);
     return () => clearInterval(interval);
   }, [medications, alarms, playBeepSequence]);
 
@@ -87,5 +100,5 @@ export function useMedicationAlarm(medications: Medication[] | undefined) {
     });
   }, []);
 
-  return { alarms, initAudio, clearAlarm };
+  return { alarms, initAudio, clearAlarm, playTestBeep };
 }

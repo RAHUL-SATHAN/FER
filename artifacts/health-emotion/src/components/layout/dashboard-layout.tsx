@@ -26,9 +26,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const navItems = {
     patient: [
-      { name: "Dashboard", href: "/patient/dashboard", icon: LayoutDashboard },
-      { name: "Emotion Tracker", href: "/patient/dashboard", icon: Activity },
-      { name: "Medications", href: "/patient/dashboard", icon: PillBottle },
+      { name: "Overview", href: "/patient/dashboard", icon: LayoutDashboard },
+      { name: "Emotion Tracker", href: "/patient/emotions", icon: Activity },
+      { name: "Medications", href: "/patient/medications", icon: PillBottle },
+      { name: "Appointments", href: "/patient/appointments", icon: Calendar },
+      { name: "Medical History", href: "/patient/history", icon: Users },
     ],
     doctor: [
       { name: "Dashboard", href: "/doctor/dashboard", icon: LayoutDashboard },

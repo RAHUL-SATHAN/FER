@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 
 export default function Login() {
   const { login } = useAuth();
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("password123");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -18,7 +18,7 @@ export default function Login() {
     setError("");
     
     try {
-      await login({ username, password });
+      await login({ email, password });
     } catch (err: any) {
       setError(err.message || "Failed to login");
     } finally {
@@ -28,13 +28,13 @@ export default function Login() {
 
   const handleDemoFill = (role: string) => {
     const credMap: Record<string, { user: string; pass: string }> = {
-      patient: { user: "patient1", pass: "patient123" },
-      doctor: { user: "doctor1", pass: "doctor123" },
-      counsellor: { user: "counsellor1", pass: "counsellor123" },
-      admin: { user: "admin", pass: "admin123" },
+      patient: { user: "patient1@example.com", pass: "patient123" },
+      doctor: { user: "doctor1@example.com", pass: "doctor123" },
+      counsellor: { user: "counsellor1@example.com", pass: "counsellor123" },
+      admin: { user: "admin@example.com", pass: "admin123" },
     };
     const creds = credMap[role] || { user: role, pass: `${role}123` };
-    setUsername(creds.user);
+    setEmail(creds.user);
     setPassword(creds.pass);
   };
 
@@ -71,15 +71,16 @@ export default function Login() {
 
             <form onSubmit={handleLogin} className="space-y-5">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground uppercase tracking-wide">Username</label>
+                <label className="text-xs font-semibold text-foreground uppercase tracking-wide">Email Address</label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input 
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     className="pl-10 h-12 bg-background/50 border-border focus:bg-background transition-colors rounded-xl"
-                    placeholder="Enter your username"
+                    placeholder="Enter your email address"
                     required
+                    type="email"
                   />
                 </div>
               </div>
