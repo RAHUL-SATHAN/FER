@@ -2,12 +2,12 @@ import { useState, useEffect, useCallback } from "react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Calendar, Clock, Video, Loader2, BellRing, ExternalLink } from "lucide-react";
+import { Calendar, Clock, Video, Loader2, BellRing, ExternalLink, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-function getAuthHeaders() {
+function getAuthHeaders(): HeadersInit {
   const token = localStorage.getItem("health_emotion_token");
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  return (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit;
 }
 
 export default function PatientAppointments() {
@@ -37,22 +37,25 @@ export default function PatientAppointments() {
   useEffect(() => {
     const timer = setInterval(() => {
       const now = new Date();
+      let foundAlarm = null;
       appointments.forEach(appt => {
         const apptDate = new Date(appt.scheduledAt);
         const diffMs = apptDate.getTime() - now.getTime();
         const diffMins = diffMs / (1000 * 60);
 
         // Alarm if within 5 minutes of meeting
-        if (diffMins > 0 && diffMins <= 5 && appt.status === "scheduled") {
-           if (activeAlarm !== appt.id) {
-             setActiveAlarm(appt.id);
-             // In a real app, play sound here
-           }
+        if (diffMins > -30 && diffMins <= 5 && appt.status === "scheduled") {
+           foundAlarm = appt.id;
         }
       });
-    }, 30000); // Check every 30s
+      if (foundAlarm && activeAlarm !== foundAlarm) {
+        setActiveAlarm(foundAlarm);
+      }
+    }, 10000); // Check every 10s
     return () => clearInterval(timer);
   }, [appointments, activeAlarm]);
+
+  const activeAppt = appointments.find(a => a.id === activeAlarm);
 
   return (
     <DashboardLayout>
@@ -147,6 +150,69 @@ export default function PatientAppointments() {
           </div>
         )}
       </div>
+
+      {/* Ringing Notification Modal */}
+      <AnimatePresence>
+        {activeAppt && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-background/90 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.8, y: 50 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              className="bg-card border-2 border-primary/50 shadow-[0_0_50px_rgba(var(--primary),0.3)] rounded-3xl w-full max-w-md overflow-hidden relative"
+            >
+              <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-500 via-primary to-purple-500 animate-pulse" />
+              
+              <div className="p-8 flex flex-col items-center text-center">
+                <div className="relative mb-6">
+                  <div className="absolute inset-0 bg-primary/20 rounded-full animate-ping" />
+                  <div className="w-20 h-20 bg-primary rounded-full flex items-center justify-center text-white relative z-10 shadow-lg">
+                    <BellRing className="w-10 h-10 animate-[wiggle_1s_ease-in-out_infinite]" />
+                  </div>
+                </div>
+
+                <h2 className="text-3xl font-black text-foreground mb-2">Session Starting!</h2>
+                <p className="text-muted-foreground font-medium mb-6">
+                  Your counselling appointment is beginning now.
+                </p>
+
+                <div className="w-full bg-muted/40 rounded-2xl p-4 mb-8 text-left border border-border">
+                   <p className="text-xs font-bold text-primary uppercase tracking-wider mb-1">Session Details</p>
+                   <p className="font-semibold text-foreground">{new Date(activeAppt.scheduledAt).toLocaleString([], { dateStyle: 'long', timeStyle: 'short' })}</p>
+                   {activeAppt.notes && <p className="text-sm text-foreground/80 mt-2 italic">"{activeAppt.notes}"</p>}
+                </div>
+
+                <div className="flex w-full gap-3">
+                   <Button 
+                     variant="outline" 
+                     className="flex-1 rounded-xl h-12 font-bold"
+                     onClick={() => setActiveAlarm(null)}
+                   >
+                     Dismiss
+                   </Button>
+                   <Button 
+                     className="flex-2 w-2/3 rounded-xl h-12 font-bold bg-green-600 hover:bg-green-700 text-white shadow-lg shadow-green-600/20"
+                     onClick={() => {
+                        if (activeAppt.meetingLink) {
+                          window.open(activeAppt.meetingLink, '_blank');
+                        }
+                        setActiveAlarm(null);
+                     }}
+                   >
+                     <Video className="w-5 h-5 mr-2" /> Join Meeting Now
+                   </Button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
     </DashboardLayout>
   );
 }

@@ -6,7 +6,7 @@ from database import get_db
 
 router = APIRouter(prefix="/api/doctors", tags=["doctors"])
 
-@router.get("/")
+@router.get("")
 def get_doctors(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     # Join DoctorProfile with User where User.role == "doctor"
     results = db.query(DoctorProfile, User).join(User, DoctorProfile.user_id == User.id).filter(User.role == "doctor").all()

@@ -3,11 +3,13 @@ import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, UserRound, Pill, Plus, X, Activity, Clock, Loader2, TrendingUp } from "lucide-react";
+import { Search, UserRound, Pill, Plus, X, Activity, Clock, Loader2, TrendingUp, Video, AlertCircle, CheckCircle, Play, Pause } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { WebcamTracker } from "@/components/emotion/webcam-tracker";
+import { cn } from "@/lib/utils";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
-function getAuthHeaders() {
+function getAuthHeaders(): Record<string, string> {
   const token = localStorage.getItem("health_emotion_token");
   return token ? { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
 }
@@ -26,6 +28,22 @@ export default function DoctorDashboard() {
     name: "", dosage: "", frequency: "", scheduledTime: "", instructions: ""
   });
   const [saving, setSaving] = useState(false);
+  
+  // Monitoring State
+  const [showMonitor, setShowMonitor] = useState(false);
+  const [isTracking, setIsTracking] = useState(false);
+  const [currentEmotion, setCurrentEmotion] = useState<any>(null);
+
+  const getRiskReport = (eci: number, emotion: string) => {
+    if (!emotion) return null;
+    if (eci >= 0.70 && ["angry", "fearful", "sad", "disgusted"].includes(emotion)) {
+      return { level: "High Risk", color: "text-red-700 bg-red-100 border-red-200", icon: AlertCircle, text: "Elevated negative emotions indicating potential pain or severe stress. Immediate review recommended." };
+    }
+    if (eci >= 0.40 && ["sad", "fearful", "angry", "disgusted"].includes(emotion)) {
+      return { level: "Mild Concern", color: "text-amber-700 bg-amber-100 border-amber-200", icon: AlertCircle, text: "Moderate stress or negative emotion detected. Follow-up advised." };
+    }
+    return { level: "Normal", color: "text-green-700 bg-green-100 border-green-200", icon: CheckCircle, text: "Patient appears stable and relaxed." };
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -169,10 +187,19 @@ export default function DoctorDashboard() {
           <div className="lg:col-span-2 space-y-4">
             {selectedPatient ? (
               <>
-                <div className="bg-card rounded-2xl border border-border p-5 shadow-sm">
-                  <h3 className="font-semibold text-foreground mb-1">
-                    {selectedPatient.firstName} {selectedPatient.lastName}
-                  </h3>
+                <div className="bg-card rounded-2xl border border-border p-5 shadow-sm relative overflow-hidden">
+                  <div className="flex flex-col sm:flex-row justify-between items-start mb-1">
+                    <h3 className="font-semibold text-xl text-foreground">
+                      {selectedPatient.firstName} {selectedPatient.lastName}
+                    </h3>
+                    <Button 
+                      size="sm" 
+                      onClick={() => { setShowMonitor(true); setIsTracking(true); setCurrentEmotion(null); }} 
+                      className="rounded-xl shadow-md mt-2 sm:mt-0 font-bold bg-blue-600 hover:bg-blue-700 text-white"
+                    >
+                      <Video className="w-4 h-4 mr-2" /> Monitor Status
+                    </Button>
+                  </div>
                   <p className="text-sm text-muted-foreground mb-3">{selectedPatient.email} · {selectedPatient.phone || "No phone"}</p>
                   {selectedPatient.medicalHistory && (
                     <div className="bg-muted/40 rounded-lg p-3 text-sm text-foreground">
@@ -297,6 +324,107 @@ export default function DoctorDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Patient Monitor Modal */}
+      <AnimatePresence>
+        {showMonitor && selectedPatient && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex justify-center p-4 md:p-8 overflow-y-auto"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="bg-card border border-border shadow-2xl rounded-3xl w-full max-w-4xl overflow-hidden flex flex-col my-auto"
+            >
+              <div className="p-6 border-b border-border flex justify-between items-center bg-muted/30">
+                <div>
+                  <h2 className="text-xl font-bold flex items-center gap-2">
+                    <Activity className="w-5 h-5 text-primary" />
+                    Live Emotion Monitor
+                  </h2>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Analyzing metrics for {selectedPatient.firstName} {selectedPatient.lastName}
+                  </p>
+                </div>
+                <Button variant="ghost" size="icon" className="rounded-full bg-background" onClick={() => { setShowMonitor(false); setIsTracking(false); }}>
+                  <X className="w-5 h-5" />
+                </Button>
+              </div>
+              
+              <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                     <h3 className="font-semibold text-sm">Patient Video Feed</h3>
+                     <Button 
+                       size="sm" 
+                       variant={isTracking ? "destructive" : "default"} 
+                       className="rounded-lg h-8 text-xs font-bold"
+                       onClick={() => setIsTracking(!isTracking)}
+                     >
+                       {isTracking ? <><Pause className="w-3 h-3 mr-1" /> Pause</> : <><Play className="w-3 h-3 mr-1" /> Resume</>}
+                     </Button>
+                  </div>
+                  <div className="aspect-video bg-black rounded-2xl overflow-hidden relative border border-primary/20 shadow-inner">
+                    <WebcamTracker isActive={isTracking} onEmotionDetected={setCurrentEmotion} />
+                    {!isTracking && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-background/60 backdrop-blur-sm z-10">
+                        <p className="font-bold text-muted-foreground">Feed Paused</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="font-semibold text-sm mb-3">Live Analysis</h3>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="bg-muted/40 border border-border rounded-2xl p-4 text-center">
+                         <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Detected Emotion</p>
+                         <p className="text-2xl font-black capitalize">{currentEmotion?.emotion || "--"}</p>
+                      </div>
+                      <div className="bg-muted/40 border border-border rounded-2xl p-4 text-center">
+                         <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Confidence Rating</p>
+                         <p className="text-2xl font-black">{currentEmotion ? Math.round(currentEmotion.confidence * 100) : "--"}%</p>
+                      </div>
+                      <div className="col-span-2 bg-primary/5 border border-primary/20 rounded-2xl p-4 flex justify-between items-center">
+                         <div>
+                           <p className="text-[10px] font-bold text-primary uppercase tracking-wider mb-1">Emotion Complexity Index (ECI)</p>
+                           <p className="text-sm font-medium text-muted-foreground">Overall stress/intensity score</p>
+                         </div>
+                         <p className="text-3xl font-black text-primary">{currentEmotion ? Math.round(currentEmotion.eci * 100) : "--"}%</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {currentEmotion && (() => {
+                    const report = getRiskReport(currentEmotion.eci, currentEmotion.emotion);
+                    if (!report) return null;
+                    const ReportIcon = report.icon;
+                    return (
+                      <motion.div 
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        key={report.level}
+                        className={cn("rounded-2xl border p-5", report.color)}
+                      >
+                        <div className="flex items-center gap-2 mb-2">
+                           <ReportIcon className="w-5 h-5" />
+                           <h3 className="font-bold text-lg">Risk Report: {report.level}</h3>
+                        </div>
+                        <p className="text-sm font-medium opacity-90">{report.text}</p>
+                      </motion.div>
+                    );
+                  })()}
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </DashboardLayout>
   );
 }

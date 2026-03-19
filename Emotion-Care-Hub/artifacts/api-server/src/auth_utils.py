@@ -1,11 +1,15 @@
 import hashlib
 import json
-import base64
 from fastapi import HTTPException, Security, Request, Depends
 from models import User
 from database import get_db
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+from jose import jwt, JWTError
+import os
+
+SECRET_KEY = os.environ.get("JWT_SECRET", "salt_health_emotion")
+ALGORITHM = "HS256"
 
 def hash_password(password: str) -> str:
     # Use exact same hashing logic as Express app:
@@ -13,8 +17,15 @@ def hash_password(password: str) -> str:
     salted = password + "salt_health_emotion"
     return hashlib.sha256(salted.encode('utf-8')).hexdigest()
 
+def create_access_token(data: dict):
+    to_encode = data.copy()
+    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
 def get_current_user(request: Request, db: Session = Depends(get_db)):
+    # Try cookie first
     token = request.cookies.get("auth_token")
+    
+    # Try header if cookie missing
     if not token and "authorization" in request.headers:
         auth_header = request.headers["authorization"]
         if auth_header.startswith("Bearer "):
@@ -24,15 +35,16 @@ def get_current_user(request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Not authenticated")
 
     try:
-        decoded_bytes = base64.b64decode(token)
-        decoded_data = json.loads(decoded_bytes.decode('utf-8'))
-        user_id = decoded_data.get("id")
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = payload.get("id")
+        if user_id is None:
+            raise HTTPException(status_code=401, detail="Invalid token payload")
         
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
             raise HTTPException(status_code=401, detail="Not authenticated")
         return user
-    except Exception:
+    except JWTError:
         raise HTTPException(status_code=401, detail="Invalid token")
 
 def sanitize_user(user: User):

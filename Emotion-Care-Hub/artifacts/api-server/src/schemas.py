@@ -1,5 +1,5 @@
-from pydantic import BaseModel, Field, EmailStr
-from typing import Optional, List
+from pydantic import BaseModel
+from typing import Optional
 from datetime import date, datetime
 
 class UserLogin(BaseModel):
@@ -8,7 +8,7 @@ class UserLogin(BaseModel):
 
 class UserCreate(BaseModel):
     username: str
-    email: EmailStr
+    email: str
     password: str
     role: str
     firstName: str
@@ -41,7 +41,7 @@ class AppointmentUpdate(BaseModel):
 
 class EmotionRecordCreate(BaseModel):
     emotion: str
-    intensity: int = Field(ge=1, le=10)
+    intensity: int
     notes: Optional[str] = None
 
 class MedicationCreate(BaseModel):

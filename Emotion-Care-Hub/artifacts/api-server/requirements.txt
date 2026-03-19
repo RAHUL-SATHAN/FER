@@ -1,6 +1,9 @@
 fastapi[all]
 sqlalchemy
-uvicorn
+uvicorn[standard]
 python-multipart
 passlib[bcrypt]
 python-jose[cryptography]
+pydantic-settings
+email-validator
+aiosqlite

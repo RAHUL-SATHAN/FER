@@ -59,7 +59,7 @@ def get_patient_medications(patient_id: int, current_user: User = Depends(get_cu
     
     return [format_med(m, u.first_name if u else None) for m, u in results]
 
-@router.post("/")
+@router.post("")
 def create_medication(req: MedicationCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_role(current_user, ["doctor", "admin"])
     
