@@ -14,7 +14,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-function getAuthHeaders() {
+function getAuthHeaders(): Record<string, string> {
   const token = localStorage.getItem("health_emotion_token");
   return token ? { Authorization: `Bearer ${token}` } : {};
 }

@@ -34,19 +34,18 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       { name: "Medical History", href: "/patient/history", icon: Users },
     ],
     doctor: [
-      { name: "Dashboard", href: "/doctor/dashboard", icon: LayoutDashboard },
-      { name: "My Patients", href: "/doctor/dashboard", icon: Users },
-      { name: "Prescriptions", href: "/doctor/dashboard", icon: PillBottle },
+      { name: "Overview", href: "/doctor/dashboard", icon: LayoutDashboard },
+      { name: "Live patient tracing", href: "/doctor/tracing", icon: Activity },
+      { name: "Patient medical records", href: "/doctor/records", icon: Users },
+      { name: "Patient medications", href: "/doctor/medications", icon: PillBottle },
     ],
     counsellor: [
-      { name: "Dashboard", href: "/counsellor/dashboard", icon: LayoutDashboard },
-      { name: "Appointments", href: "/counsellor/dashboard", icon: Calendar },
-      { name: "Patient Records", href: "/counsellor/dashboard", icon: Users },
+      { name: "Overview", href: "/counsellor/dashboard", icon: LayoutDashboard },
+      { name: "Appointments", href: "/counsellor/appointments", icon: Calendar },
+      { name: "Patient list with medical records", href: "/counsellor/records", icon: Users },
     ],
     admin: [
-      { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
       { name: "User Management", href: "/admin/dashboard", icon: Users },
-      { name: "System Overview", href: "/admin/dashboard", icon: Activity },
     ]
   };
 

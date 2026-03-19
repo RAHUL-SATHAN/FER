@@ -74,12 +74,12 @@ function Router() {
       </Route>
 
       {/* Doctor Routes */}
-      <Route path="/doctor/dashboard">
+      <Route path="/doctor/:tab">
         <ProtectedRoute component={DoctorDashboard} allowedRoles={['doctor']} />
       </Route>
       
       {/* Counsellor Routes */}
-      <Route path="/counsellor/dashboard">
+      <Route path="/counsellor/:tab">
         <ProtectedRoute component={CounsellorDashboard} allowedRoles={['counsellor']} />
       </Route>
 

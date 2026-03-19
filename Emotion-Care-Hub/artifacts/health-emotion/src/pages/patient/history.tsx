@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { FileText, UserRound, Phone, Mail, MapPin, AlertCircle, Loader2, Save, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-function getAuthHeaders() {
+function getAuthHeaders(): Record<string, string> {
   const token = localStorage.getItem("health_emotion_token");
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
