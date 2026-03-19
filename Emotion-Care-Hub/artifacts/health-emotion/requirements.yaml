@@ -1,0 +1,24 @@
+packages:
+  "framer-motion": "For smooth page transitions and high-quality UI animations"
+  "recharts": "For displaying patient emotion history and confidence trends"
+  "react-webcam": "For capturing real-time video feed for emotion recognition"
+  "face-api.js": "For real-time facial feature extraction and emotion probabilities"
+  "date-fns": "For human-readable date formatting and medication scheduling"
+  "clsx": "For constructing dynamic tailwind classes"
+  "tailwind-merge": "For merging tailwind classes safely"
+  "@radix-ui/react-dialog": "For accessible modals and dialogs"
+  "@radix-ui/react-slot": "For component slotting"
+  "@radix-ui/react-tooltip": "For tooltips"
+
+images:
+  - path: "artifacts/health-emotion/public/images/clinical-bg.png"
+    description: "Abstract, clean, modern clinical background with soft, calming waves of medical blue and pristine white. Very subtle, professional, high-tech healthcare aesthetic."
+    aspect_ratio: "16:9"
+  - path: "artifacts/health-emotion/public/images/logo-icon.png"
+    description: "Minimalist, premium logo mark for a healthcare AI company. Features a stylized brain or face profile morphing into a subtle heartbeat line. Medical blue and teal colors. Transparent background."
+    aspect_ratio: "1:1"
+
+notes:
+  - Using generated Orval hooks from @workspace/api-client-react
+  - Auth state is managed via React Context backed by the /api/auth/me endpoint and localStorage fallback for demo purposes
+  - face-api.js models typically need to be hosted in /models. A robust fallback simulation is implemented in case models fail to load to ensure the UI remains fully functional.
