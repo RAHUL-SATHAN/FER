@@ -1,0 +1,25 @@
+# ============================================
+# Emotion Care Hub - Complete Python Requirements
+# ============================================
+# Install: pip install -r requirements-all.txt
+# ============================================
+
+# --- FastAPI Backend ---
+fastapi[all]
+sqlalchemy
+uvicorn[standard]
+python-multipart
+passlib[bcrypt]
+python-jose[cryptography]
+pydantic-settings
+email-validator
+aiosqlite
+requests
+
+# --- ML / Emotion Detection (optional) ---
+# Uncomment these if you want to run the ML emotion detection models locally:
+# numpy
+# opencv-python
+# tensorflow
+# scikit-learn
+# Pillow
